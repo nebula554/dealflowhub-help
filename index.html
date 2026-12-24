@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DealFlow Support — Центр поддержки</title>
+  <style>
+    :root {
+      --bg: #0b0e14; --surface: #121722; --surface-2: #182030;
+      --border: #232d40; --text: #eef2f8; --muted: #8b99b0;
+      --accent: #3b82f6; --green: #22c55e; --yellow: #eab308; --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg); color: var(--text); height: 100dvh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .hidden { display: none !important; }
+    .warn-banner {
+      background: rgba(234,179,8,0.16); color: #fde047; border-bottom: 1px solid rgba(234,179,8,0.35);
+      padding: 8px 14px; font-size: 13px; text-align: center;
+    }
+    /* Экран входа */
+    .login-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .login-card {
+      width: 100%; max-width: 420px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 18px; padding: 26px 22px;
+      display: grid; gap: 14px;
+    }
+    .login-title { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .login-sub { font-size: 14px; color: var(--muted); line-height: 1.5; }
+    .code-input {
+      text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 5px;
+      text-transform: uppercase; padding: 12px;
+    }
+    .err-text { color: #fca5a5; font-size: 13px; min-height: 18px; }
+    /* Шапка и рабочая область */
+    .topbar {
+      height: 54px; padding: 0 14px; background: var(--surface);
+      border-bottom: 1px solid var(--border); display: flex;
+      align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .top-right { display: flex; align-items: center; gap: 6px; }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(59,130,246,0.16); color: #93c5fd; border-color: rgba(59,130,246,0.35); }
+    input, select, textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 11px; font-size: 14px; outline: none; font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    .btn {
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-success { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.4); color: #86efac; }
+    .btn-danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.35); color: #fca5a5; }
+    .workspace { flex: 1; display: flex; min-height: 0; position: relative; }
+    .sidebar {
+      width: 340px; max-width: 100%; border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; background: var(--surface); min-height: 0;
+    }
+    .sidebar-head { padding: 10px 12px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
+    .search-row { display: flex; gap: 8px; }
+    .filters { display: flex; gap: 6px; overflow-x: auto; }
+    .chip {
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .ticket-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .ticket-item {
+      padding: 11px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(11,14,20,0.55); cursor: pointer;
+    }
+    .ticket-item.active { border-color: var(--accent); background: rgba(59,130,246,0.12); }
+    .t-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .t-user { font-weight: 600; font-size: 14px; }
+    .t-time { font-size: 11px; color: var(--muted); }
+    .t-preview { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t-meta { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+    .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .b-open { background: rgba(234,179,8,0.16); color: #fde047; }
+    .b-work { background: rgba(59,130,246,0.18); color: #93c5fd; }
+    .b-closed { background: rgba(139,153,176,0.16); color: var(--muted); }
+    .b-proj { background: rgba(34,197,94,0.14); color: #86efac; }
+    .chat-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+    .chat-empty {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--muted); gap: 8px; padding: 20px; text-align: center;
+    }
+    .chat-head {
+      padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .chat-head-left { display: flex; align-items: center; gap: 10px; }
+    .back-btn { display: none; }
+    .order-strip {
+      padding: 8px 14px; background: rgba(34,197,94,0.08); border-bottom: 1px solid var(--border);
+      font-size: 12px; color: #bbf7d0;
+    }
+    .messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+    .msg { max-width: 82%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.45; word-break: break-word; white-space: pre-wrap; }
+    .msg.in { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg.out { align-self: flex-end; background: #1d4ed8; color: #fff; border-bottom-right-radius: 4px; }
+    .msg.sys { align-self: center; max-width: 92%; background: transparent; color: var(--muted); font-size: 12px; text-align: center; }
+    .msg-author { font-size: 11px; opacity: 0.75; margin-bottom: 2px; font-weight: 600; }
+    .msg-time { font-size: 10px; opacity: 0.65; margin-top: 3px; text-align: right; }
+    .quick-replies {
+      padding: 8px 14px 0; display: flex; gap: 6px; overflow-x: auto;
+      background: var(--surface); border-top: 1px solid var(--border);
+    }
+    .qr-btn {
+      font-size: 12px; padding: 5px 9px; border-radius: 8px; background: var(--bg);
+      color: var(--muted); border: 1px solid var(--border); cursor: pointer; white-space: nowrap;
+    }
+    .composer { padding: 10px 14px; background: var(--surface); display: flex; gap: 8px; align-items: flex-end; }
+    .composer textarea { flex: 1; resize: none; min-height: 40px; max-height: 110px; }
+    .helpers-view { flex: 1; overflow-y: auto; padding: 16px; max-width: 820px; width: 100%; margin: 0 auto; }
+    .panel-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .panel-card h3 { font-size: 16px; margin-bottom: 6px; }
+    .panel-card p { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
+    .proj-checks { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0; font-size: 13px; }
+    .proj-checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .helper-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 12px 0; border-top: 1px solid var(--border);
+    }
+    .helper-row:first-of-type { border-top: none; }
+    .invite-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3);
+      font-size: 12px; color: #bfdbfe; word-break: break-all;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: flex;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 440px; padding: 18px; display: grid; gap: 11px;
+    }
+    @media (max-width: 767px) {
+      .sidebar { width: 100%; }
+      .chat-pane { position: absolute; inset: 0; transform: translateX(100%); transition: 0.2s; z-index: 5; }
+      .workspace.chat-open .chat-pane { transform: translateX(0); }
+      .back-btn { display: inline-flex; }
+    }
+  </style>
+</head>
+<body>
+  <div id="keyWarn" class="warn-banner hidden">
+    Вставьте ваш <b>Publishable key</b> в переменную <code>SUPABASE_KEY</code> внутри <code>index.html</code>.
+  </div>
+
+  <!-- Вход по одноразовому коду из @dealflow_help_bot -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-title"><span class="dot"></span>DealFlow Support</div>
+      <div class="login-sub">
+        Единая поддержка экосистемы <b>DealFlow Hub</b>. Вход без пароля — по одноразовому коду из Telegram-бота:
+        откройте <b>@dealflow_help_bot</b> и нажмите <b>«🌐 Вход на сайт»</b> (или команду <code>/web</code>).
+      </div>
+      <a class="btn" href="https://t.me/dealflow_help_bot?start=web" target="_blank" rel="noopener">
+        ✈️ Получить код в @dealflow_help_bot
+      </a>
+      <input id="codeInput" class="code-input" maxlength="8" placeholder="XXXXXX"
+             onkeydown="if(event.key==='Enter') loginWithCode()" />
+      <button class="btn btn-primary" onclick="loginWithCode()">Войти</button>
+      <div id="loginErr" class="err-text"></div>
+    </div>
+  </div>
+
+  <!-- Основной интерфейс -->
+  <div id="appWrap" class="hidden" style="display:flex; flex-direction:column; height:100%;">
+    <div class="topbar">
+      <div class="brand"><span class="dot"></span>DealFlow Support</div>
+      <div class="top-right">
+        <button class="tab-btn active" id="tabChats" onclick="switchView('chats')">💬 Чаты</button>
+        <button class="tab-btn hidden" id="tabHelpers" onclick="switchView('helpers')">👥 Хелперы</button>
+        <button class="tab-btn" onclick="logout()" title="Выйти">🚪</button>
+      </div>
+    </div>
+
+    <div class="workspace" id="chatsView">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <div class="search-row">
+            <input id="searchInput" placeholder="Поиск по #тикету, @юзу..." oninput="renderTickets()" style="flex:1;" />
+            <button class="btn btn-primary" onclick="openNewTicketModal()">+ Чат</button>
+          </div>
+          <div class="filters hidden" id="filterBar">
+            <button class="chip active" onclick="setFilter('all', this)">Все</button>
+            <button class="chip" onclick="setFilter('open', this)">Свободные</button>
+            <button class="chip" onclick="setFilter('mine', this)">Мои</button>
+            <button class="chip" onclick="setFilter('closed', this)">Закрытые</button>
+          </div>
+        </div>
+        <div class="ticket-list" id="ticketList"></div>
+      </aside>
+
+      <section class="chat-pane">
+        <div class="chat-empty" id="chatEmpty">
+          <div style="font-size:30px;">💬</div>
+          <div>Выберите обращение слева или нажмите «+ Чат»</div>
+        </div>
+
+        <div id="chatBox" class="hidden" style="display:flex; flex-direction:column; height:100%;">
+          <div class="chat-head">
+            <div class="chat-head-left">
+              <button class="btn back-btn" onclick="closeMobileChat()">← Назад</button>
+              <div>
+                <div id="chatTitle" style="font-weight:700; font-size:15px;"></div>
+                <div id="chatSub" style="font-size:12px; color:var(--muted);"></div>
+              </div>
+            </div>
+            <div id="chatActions" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+          </div>
+          <div class="order-strip hidden" id="orderStrip"></div>
+          <div class="messages" id="messagesBox"></div>
+          <div class="quick-replies hidden" id="quickReplies">
+            <button class="qr-btn" onclick="insertQuick('Проверяем ваш вопрос, ответим через пару минут.')">⏳ Проверяем</button>
+            <button class="qr-btn" onclick="insertQuick('Выдали замену! Проверьте, пожалуйста, работоспособность.')">✅ Замена</button>
+            <button class="qr-btn" onclick="insertQuick('Средства возвращены на ваш баланс.')">💰 Возврат</button>
+            <button class="qr-btn" onclick="insertQuick('Пришлите, пожалуйста, скриншот или детали ошибки.')">📝 Детали</button>
+          </div>
+          <div class="composer" id="composerBox">
+            <textarea id="msgInput" rows="1" placeholder="Написать сообщение..." onkeydown="handleEnter(event)"></textarea>
+            <button class="btn btn-primary" onclick="sendMessage()">Отправить</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="helpers-view hidden" id="helpersView">
+      <div class="panel-card">
+        <h3>Подключить хелпера по @username</h3>
+        <p>Если человек уже запускал @dealflow_help_bot — доступ включится сразу. Если нет — появится одноразовая ссылка приглашения.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="helperUsername" placeholder="@username" style="flex:1; min-width:180px;" />
+          <select id="helperCanOrders">
+            <option value="true">Чаты + номер заказа</option>
+            <option value="false">Только чаты</option>
+          </select>
+          <button class="btn btn-primary" onclick="addHelper()">+ Подключить</button>
+        </div>
+        <div class="proj-checks">
+          <label><input type="checkbox" class="hp-proj" value="shop" checked /> Shop</label>
+          <label><input type="checkbox" class="hp-proj" value="api" checked /> API</label>
+          <label><input type="checkbox" class="hp-proj" value="funpay" checked /> FunPay/Playerok</label>
+          <label><input type="checkbox" class="hp-proj" value="general" checked /> Общие</label>
+        </div>
+        <div class="invite-box hidden" id="inviteBox"></div>
+      </div>
+      <div class="panel-card">
+        <h3>Команда поддержки</h3>
+        <p>Хелперы видят только назначенные им проекты и не имеют доступа к админке или бэкапам.</p>
+        <div id="helpersList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка нового тикета -->
+  <div class="modal-bg hidden" id="newTicketModal">
+    <div class="modal">
+      <h3>Новое обращение</h3>
+      <select id="newTicketProj">
+        <option value="shop">🛒 DealFlow Shop</option>
+        <option value="api">🔑 API для партнеров</option>
+        <option value="funpay">🎮 FunPay / Playerok</option>
+        <option value="general">💬 Общий вопрос</option>
+      </select>
+      <input id="newTicketOrder" placeholder="Номер заказа (если есть, необязательно)" />
+      <textarea id="newTicketText" rows="3" placeholder="Опишите ваш вопрос..."></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" onclick="closeNewTicketModal()">Отмена</button>
+        <button class="btn btn-primary" onclick="createTicket()">Создать чат</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://bpqgxepeqltxbsiopybl.supabase.co";
+    const SUPABASE_KEY = "ВСТАВЬ_СЮДА_PUBLISHABLE_KEY";
+    const BOT_USERNAME = "dealflow_help_bot";
+
+    const PROJ_LABELS = { shop: "Shop", api: "API", funpay: "FunPay", general: "Общий" };
+    const TOKEN_KEY = "df_help_token";
+    let pollTimer = null;
+    let state = { token: localStorage.getItem(TOKEN_KEY) || "", me: null, filter: "all", activeTicketId: null, tickets: [], messages: {}, helpers: [] };
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    async function rpc(fn, params = {}) {
+      const headers = { "Content-Type": "application/json", "apikey": SUPABASE_KEY };
+      if (SUPABASE_KEY.startsWith("eyJ")) {
+        headers["Authorization"] = "Bearer " + SUPABASE_KEY;
+      }
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(params)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error_description || "Ошибка сервера");
+      }
+      return data;
+    }
+
+    async function boot() {
+      if (!SUPABASE_KEY || SUPABASE_KEY.includes("ВСТАВЬ_СЮДА")) {
+        document.getElementById("keyWarn").classList.remove("hidden");
+      }
+      const url = new URL(window.location.href);
+      const qCode = url.searchParams.get("code");
+      if (qCode) {
+        document.getElementById("codeInput").value = qCode.trim().toUpperCase();
+        url.searchParams.delete("code");
+        window.history.replaceState({}, "", url.pathname + (url.search ? url.search : ""));
+        await loginWithCode();
+        return;
+      }
+      if (state.token) {
+        try {
+          state.me = await rpc("web_me", { p_token: state.token });
+          openWorkspace();
+          return;
+        } catch (_) {
+          localStorage.removeItem(TOKEN_KEY);
+          state.token = "";
+        }
+      }
+      showLogin();
+    }
+
+    function showLogin(msg = "") {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("appWrap").classList.add("hidden");
+      document.getElementById("loginErr").textContent = msg;
+    }
+
+    async function loginWithCode() {
+      const code = document.getElementById("codeInput").value.trim().toUpperCase();
+      const errBox = document.getElementById("loginErr");
+      errBox.textContent = "";
+      if (code.length < 4) { errBox.textContent = "Введите код из Telegram-бота"; return; }
+      try {
+        const res = await rpc("web_login_with_code", { p_code: code });
+        state.token = res.token;
+        state.me = res;
+        localStorage.setItem(TOKEN_KEY, res.token);
+        document.getElementById("codeInput").value = "";
+        openWorkspace();
+      } catch (e) {
+        errBox.textContent = e.message;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem(TOKEN_KEY);
+      state.token = ""; state.me = null; state.activeTicketId = null;
+      showLogin();
+    }
+
+    async function openWorkspace() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appWrap").classList.remove("hidden");
+      const role = state.me.role;
+      const isStaff = role === "admin" || role === "helper";
+      document.getElementById("tabHelpers").classList.toggle("hidden", role !== "admin");
+      document.getElementById("filterBar").classList.toggle("hidden", !isStaff);
+      document.getElementById("quickReplies").classList.toggle("hidden", !isStaff);
+      await loadTickets();
+      if (role === "admin") await loadHelpers();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(pollUpdates, 4000);
+    }
+
+    async function pollUpdates() {
+      if (document.hidden || !state.token) return;
+      try {
+        await loadTickets();
+        if (state.activeTicketId) await loadMessages(state.activeTicketId, true);
+      } catch (e) {
+        if (String(e.message).includes("Сессия")) showLogin(e.message);
+      }
+    }
+
+    function switchView(v) {
+      document.getElementById("chatsView").classList.toggle("hidden", v !== "chats");
+      document.getElementById("helpersView").classList.toggle("hidden", v !== "helpers");
+      document.getElementById("tabChats").classList.toggle("active", v === "chats");
+      document.getElementById("tabHelpers").classList.toggle("active", v === "helpers");
+      if (v === "helpers") loadHelpers();
+    }
+
+    function setFilter(f, el) {
+      state.filter = f;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      renderTickets();
+    }
+
+    async function loadTickets() {
+      state.tickets = await rpc("web_list_tickets", { p_token: state.token });
+      renderTickets();
+    }
+
+    function renderTickets() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const role = state.me.role;
+      const list = state.tickets.filter(t => {
+        if (role !== "client") {
+          if (state.filter === "open" && t.status !== "open") return false;
+          if (state.filter === "closed" && t.status !== "closed") return false;
+          if (state.filter === "mine" && t.assigned_helper !== state.me.username) return false;
+        }
+        if (q) {
+          return `${t.id} ${t.project_slug} ${t.client_username || ""} ${t.order_ref || ""} ${t.last_message || ""}`.toLowerCase().includes(q);
+        }
+        return true;
+      });
+      const box = document.getElementById("ticketList");
+      if (!list.length) {
+        box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted); font-size:13px;">Обращений пока нет</div>`;
+        return;
+      }
+      box.innerHTML = list.map(t => {
+        const st = t.status === "closed" ? ["Закрыт", "b-closed"]
+                 : (t.status === "in_progress" ? [t.assigned_helper ? "@" + esc(t.assigned_helper) : "В работе", "b-work"] : ["Свободен", "b-open"]);
+        const pr = PROJ_LABELS[t.project_slug] || esc(t.project_slug);
+        return `
+          <div class="ticket-item ${t.id === state.activeTicketId ? "active" : ""}" onclick="openTicket(${Number(t.id)})">
+            <div class="t-top">
+              <span class="t-user">#${Number(t.id)} • @${esc(t.client_username || "id" + t.client_tg_id)}</span>
+              <span class="t-time">${esc(t.updated_at || "")}</span>
+            </div>
+            <div class="t-preview">${esc(t.last_message || "Нет сообщений")}</div>
+            <div class="t-meta">
+              <span class="badge b-proj">${pr}</span>
+              <span class="badge ${st[1]}">${st[0]}</span>
+              ${t.order_ref ? `<span class="badge b-work">Заказ #${esc(t.order_ref)}</span>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function openTicket(id) {
+      state.activeTicketId = id;
+      document.getElementById("chatsView").classList.add("chat-open");
+      renderTickets();
+      await loadMessages(id);
+    }
+    function closeMobileChat() { document.getElementById("chatsView").classList.remove("chat-open"); }
+
+    async function loadMessages(id, silent = false) {
+      state.messages[id] = await rpc("web_get_messages", { p_token: state.token, p_ticket_id: id });
+      renderChat(silent);
+    }
+
+    function renderChat(silent = false) {
+      const t = state.tickets.find(x => x.id === state.activeTicketId);
+      if (!t) {
+        document.getElementById("chatEmpty").classList.remove("hidden");
+        document.getElementById("chatBox").classList.add("hidden");
+        return;
+      }
+      document.getElementById("chatEmpty").classList.add("hidden");
+      document.getElementById("chatBox").classList.remove("hidden");
+      document.getElementById("chatTitle").textContent = `#${t.id} • @${t.client_username || t.client_tg_id}`;
+      document.getElementById("chatSub").textContent = `${PROJ_LABELS[t.project_slug] || t.project_slug} • ` +
+        (t.status === "closed" ? "Закрыт" : (t.assigned_helper ? `Ведет: @${t.assigned_helper}` : "Ожидает ответа"));
+
+      const strip = document.getElementById("orderStrip");
+      strip.classList.toggle("hidden", !t.order_ref);
+      if (t.order_ref) strip.textContent = "📦 Указанный заказ: " + t.order_ref;
+
+      const isStaff = state.me.role === "admin" || state.me.role === "helper";
+      let act = "";
+      if (isStaff && t.status !== "closed") {
+        if (t.status === "open" || (state.me.role === "admin" && t.assigned_helper !== state.me.username)) {
+          act += `<button class="btn btn-success" onclick="claimTicket(${Number(t.id)})">Взять</button>`;
+        }
+        act += `<button class="btn btn-danger" onclick="closeTicket(${Number(t.id)})">Закрыть</button>`;
+      }
+      document.getElementById("chatActions").innerHTML = act;
+      document.getElementById("composerBox").classList.toggle("hidden", t.status === "closed");
+
+      const mBox = document.getElementById("messagesBox");
+      const atBottom = mBox.scrollHeight - mBox.scrollTop - mBox.clientHeight < 80;
+      mBox.innerHTML = (state.messages[t.id] || []).map(m => {
+        if (m.sender_role === "system") return `<div class="msg sys">${esc(m.text)}</div>`;
+        const mine = (state.me.role === "client" && m.sender_role === "client") || (state.me.role !== "client" && m.sender_role !== "client");
+        return `<div class="msg ${mine ? "out" : "in"}"><div class="msg-author">${esc(m.sender_name)}</div><div>${esc(m.text)}</div><div class="msg-time">${esc(m.created_at || "")}</div></div>`;
+      }).join("");
+      if (!silent || atBottom) mBox.scrollTop = mBox.scrollHeight;
+    }
+
+    function insertQuick(txt) { const i = document.getElementById("msgInput"); i.value = txt; i.focus(); }
+    function handleEnter(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+
+    async function sendMessage() {
+      const inp = document.getElementById("msgInput");
+      const text = inp.value.trim();
+      if (!text || !state.activeTicketId) return;
+      inp.value = "";
+      try {
+        await rpc("web_send_message", { p_token: state.token, p_ticket_id: state.activeTicketId, p_text: text });
+        await loadMessages(state.activeTicketId);
+        await loadTickets();
+      } catch (e) { alert(e.message); inp.value = text; }
+    }
+
+    async function claimTicket(id) {
+      try { await rpc("web_claim_ticket", { p_token: state.token, p_ticket_id: id }); await loadTickets(); await loadMessages(id); }
+      catch (e) { alert(e.message); }
+    }
+    async function closeTicket(id) {
+      try { await rpc("web_close_ticket", { p_token: state.token, p_ticket_id: id }); await loadTickets(); await loadMessages(id); }
+      catch (e) { alert(e.message); }
+    }
+
+    async function loadHelpers() {
+      try { state.helpers = await rpc("web_list_helpers", { p_token: state.token }); renderHelpers(); }
+      catch (_) {}
+    }
+
+    function renderHelpers() {
+      const box = document.getElementById("helpersList");
+      if (!state.helpers.length) {
+        box.innerHTML = `<div style="color:var(--muted); font-size:13px;">Хелперы еще не подключены</div>`;
+        return;
+      }
+      box.innerHTML = state.helpers.map(h => {
+        const inv = h.invite_token ? `https://t.me/${BOT_USERNAME}?start=helper_${h.invite_token}` : "";
+        const projs = (h.projects || []).map(p => PROJ_LABELS[p] || p).join(", ");
+        return `
+          <div class="helper-row">
+            <div>
+              <div style="font-weight:600; font-size:14px;">@${esc(h.username)} <span class="badge ${h.tg_id ? "b-proj" : "b-open"}">${h.tg_id ? "● Подключен" : "● Ждет /start"}</span></div>
+              <div style="font-size:12px; color:var(--muted);">Проекты: ${esc(projs)} • В работе: ${Number(h.active_tickets || 0)}</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              ${inv ? `<button class="btn" data-link="${esc(inv)}" onclick="copyLink(this.dataset.link)">📋 Инвайт</button>` : ""}
+              <button class="btn btn-danger" onclick="removeHelper(${Number(h.id)})">Отключить</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function addHelper() {
+      const raw = document.getElementById("helperUsername").value.trim().replace(/^@/, "");
+      const canOrders = document.getElementById("helperCanOrders").value === "true";
+      const projs = [...document.querySelectorAll(".hp-proj:checked")].map(x => x.value);
+      if (!raw) return;
+      if (!projs.length) { alert("Выберите хотя бы один проект"); return; }
+      const invBox = document.getElementById("inviteBox");
+      invBox.classList.add("hidden");
+      try {
+        const res = await rpc("web_add_helper", {
+          p_token: state.token, p_username: raw, p_projects: projs, p_can_view_orders: canOrders
+        });
+        document.getElementById("helperUsername").value = "";
+        if (!res.connected && res.invite_token) {
+          const link = `https://t.me/${BOT_USERNAME}?start=helper_${res.invite_token}`;
+          invBox.classList.remove("hidden");
+          invBox.innerHTML = `Сотрудник @${esc(res.username)} еще не запускал бота. Перешлите ему ссылку:<br><b>${esc(link)}</b>`;
+        }
+        await loadHelpers();
+      } catch (e) { alert(e.message); }
+    }
+
+    async function removeHelper(id) {
+      try { await rpc("web_remove_helper", { p_token: state.token, p_helper_id: id }); await loadHelpers(); }
+      catch (e) { alert(e.message); }
+    }
+    function copyLink(link) {
+      navigator.clipboard?.writeText(link);
+      alert("Ссылка скопирована:\n" + link);
+    }
+
+    function openNewTicketModal() { document.getElementById("newTicketModal").classList.remove("hidden"); }
+    function closeNewTicketModal() { document.getElementById("newTicketModal").classList.add("hidden"); }
+    async function createTicket() {
+      const proj = document.getElementById("newTicketProj").value;
+      const ord = document.getElementById("newTicketOrder").value.trim();
+      const text = document.getElementById("newTicketText").value.trim();
+      if (!text) return;
+      try {
+        const res = await rpc("web_create_ticket", { p_token: state.token, p_project: proj, p_order_ref: ord, p_text: text });
+        document.getElementById("newTicketOrder").value = "";
+        document.getElementById("newTicketText").value = "";
+        closeNewTicketModal();
+        await loadTickets();
+        await openTicket(res.id);
+      } catch (e) { alert(e.message); }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
